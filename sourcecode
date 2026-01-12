@@ -1,0 +1,263 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+void main(){
+  runApp(
+    ChangeNotifierProvider(
+      create:(_) => ShopProvider(),
+      child: MyApp(),
+    ),
+  );
+}
+
+//=================== MODEL ========================
+class Product {
+  final String id;
+  final String name;
+  final String description;
+  final double price;
+  final String imageUrl;
+  
+  Product({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.price,
+    required this.imageUrl,
+    
+  });
+}
+
+//===================== PROVIDER ================================
+class ShopProvider extends ChangeNotifier {
+  final List<Product> _products = [
+    Product(id:'1', name: 'Pempek Kapal Selam', description:'Olahan ikah yang berisikan telur khas Palembang', price:25000, imageUrl:'https://cf.shopee.co.id/file/83f9d63eb999e50427c74c20080985e4'),
+    Product(id:'2', name: 'Pempek Lenjer', description:'Olahan ikah khas Palembang', price:15000, imageUrl:'https://i.imgur.com/QLWfIFu.png'),
+    Product(id:'3', name: 'Lemper', description:'Olahan ketan yang didalamnya berisi abon ayam khas Palembang', price:5000, imageUrl:'https://i.imgur.com/KJI6xbd.jpeg'),
+    Product(id:'4', name: 'Tekwan', description:'Olahan bola-bola ikan yang disajikan dengan kuah udang khas Palembang', price:25000, imageUrl:'https://i.imgur.com/LnbzTrK.jpeg'),
+    Product(id:'5', name: 'Kue Maksuba', description:'Kue manis berlapis khas Palembang', price:20000, imageUrl:'https://i.imgur.com/mWx5Cln.jpeg'),
+    Product(id:'6', name: 'Burgo', description:'Olahan dari tepung beras yang disajikan dengan kuah santan khas Palembang', price:25000, imageUrl:'https://i.imgur.com/eaJmPOj.jpeg'),
+  ];
+  
+  final List<Product> _cart =[];
+  
+  List<Product> get product => _products; // This getter should probably be named `products` to match common naming conventions and how it's used elsewhere
+  List<Product> get cart => _cart;
+  
+  double get total => _cart.fold(0, (sum, item) => sum + item.price);
+  
+  void addToCart(Product product){
+    _cart.add(product);
+    notifyListeners();
+  }
+  
+  void removeFromCart(Product product){
+    _cart.remove(product);
+    notifyListeners();
+  }
+  
+  void clearCart(){
+    _cart.clear();
+    notifyListeners();
+  }
+}
+
+//========================== APP ================================
+class MyApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context){
+    return MaterialApp(
+      title: 'Jajanan Khas Palembang',
+      theme: ThemeData(primarySwatch: Colors.green),
+      home: HomePage(),
+    );
+  }
+}
+
+//========================= HOME ===================================
+class HomePage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final shop = Provider.of<ShopProvider>(context);
+    
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Jajanan Khas Palembang'),
+        actions:[
+          Stack(
+            children: [
+              IconButton(
+                icon: Icon(Icons.shopping_cart),
+                onPressed: () {
+                  Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => CartPage()));
+                  
+                },
+              ),
+              
+              if (shop.cart.isNotEmpty)
+                Positioned(
+                  right: 8,
+                  top: 8,
+                  child: CircleAvatar(
+                    radius: 9,
+                    backgroundColor: Colors.red,
+                    child: Text(
+                      shop.cart.length.toString(),
+                      style: TextStyle(fontSize: 12, color: Colors.white),
+                    ),
+                  ),
+                )
+            ],
+          )
+        ],
+      ),
+      body: GridView.builder(
+      padding: EdgeInsets.all(10),
+      itemCount: shop.product.length, // Corrected from shop.products.length to shop.product.length
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount( // Corrected 'Silver' to 'Sliver'
+        crossAxisCount: 2, childAspectRatio: 0.7), // Corrected 'childAspectRario' to 'childAspectRatio'
+      itemBuilder: (ctx, i) {
+        final product = shop.product[i]; // Corrected from shop.products[i] to shop.product[i]
+        return Card(
+          child: InkWell(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ProductDetail(product),
+                ),
+              );
+            },
+          child: Column(
+            children:[
+              Expanded(
+                child: ClipRRect(
+                borderRadius: BorderRadius.circular(16), // Corrected 'BoderRadius' to 'BorderRadius'
+                child: Image.network( // Corrected 'Image.netword' to 'Image.network'
+                  product.imageUrl,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                ),
+                ),
+              ),
+              Text(product.name,
+                  style:
+                    TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              Text('Rp ${product.price}')
+            ],
+          ),
+          ),
+        );
+        
+      },
+      ),
+      
+    );
+  }
+}
+
+//============================== DETAIL =====================================
+class ProductDetail extends StatelessWidget {
+  final Product product;
+  ProductDetail(this.product);
+  
+  @override
+  Widget build(BuildContext context) {
+    final shop = Provider.of<ShopProvider>(context, listen: false);
+    
+    return Scaffold(
+      appBar: AppBar(title: Text(product.name)),
+      body: Column(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20), // Corrected 'boderRadius' to 'borderRadius'
+            child: Image.network(
+              product.imageUrl,
+              height: 250,
+              width: double.infinity,
+              fit: BoxFit.cover,
+            ),
+          ),
+       SizedBox(height: 10),
+       Text(product.name, style: TextStyle(fontSize: 22)),
+       Text('Rp ${product.price}', style: TextStyle(color: Colors.green)),
+          
+       Padding(
+        padding: EdgeInsets.all(16),
+        child: Text(product.description), // Corrected 'childe' to 'child'
+       ),
+       ElevatedButton.icon(
+        icon: Icon(Icons.add_shopping_cart),
+        label: Text('Tambah Ke Keranjang'),
+        onPressed: () { // Corrected 'onPress' to 'onPressed'
+          shop.addToCart(product);
+          ScaffoldMessenger.of(context).showSnackBar( // Corrected 'contxt' to 'context'
+            SnackBar(content: Text('Ditambahkan ke Keranjang')),
+          );
+        },
+       ) 
+        ],
+      ),
+    );
+  }
+}
+
+//=========================== CART =============================================
+class CartPage extends StatelessWidget {
+
+  @override
+  Widget build(BuildContext context) {
+    final shop = Provider.of<ShopProvider>(context, listen: false);
+    
+    return Scaffold(
+      appBar: AppBar(title: Text('Keranjang')),
+      body: Column(
+        children: [
+          Expanded(
+            child: shop.cart.isEmpty // Corrected 'lengthisEmpty' to 'isEmpty'
+              ? Center(child: Text('Keranjang Kosong'))
+              : ListView.builder(
+                itemCount: shop.cart.length,
+                itemBuilder: (ctx, i){
+                  final item = shop.cart[i];
+                  return ListTile(
+                    leading: Image.network(item.imageUrl),
+                    title: Text(item.name),
+                    subtitle: Text('Rp ${item.price}'),
+                    trailing: IconButton(
+                      icon: Icon(Icons.delete),
+                      onPressed: () => shop.removeFromCart(item),
+                    ),
+                  );
+                  
+                },
+              ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(16),
+            child: Column(
+              children: [
+                 Text('Total: Rp ${shop.total}',
+                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold) // Corrected 'FontWeigth' to 'FontWeight'
+                     ),
+                SizedBox(height: 10), // Corrected 'SizeBox' to 'SizedBox'
+                ElevatedButton(
+                  child: Text('Checkout'),
+                  onPressed: shop.cart.isEmpty // Corrected 'onPress' to 'onPressed' and 'lengthisEmpty' to 'isEmpty'
+                      ? null
+                      : () {
+                        shop.clearCart();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Checkout Berhasil!')), // Corrected 'snackBar' to 'SnackBar'
+                          );
+                      },
+                )
+              ],
+            ),
+          )
+          ],
+        ),
+      );
+  }
+}
